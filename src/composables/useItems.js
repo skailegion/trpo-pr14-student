@@ -1,38 +1,32 @@
 import { ref, computed, onMounted } from 'vue'
-import rawItems from '../data/items.json'
-import edgeCases from '../data/edge_cases.json'
+import brokenItems from '../data/broken_items.json'
+import { normalizeItem, filterItems } from '../utils/itemsHelper'
 
 export function useItems() {
   const items = ref([])
   const currentFilter = ref('all')
-  const loading = ref(true)
+  const loading = ref(false)
   const error = ref('')
+  const lastDurationMs = ref(0)
 
-  const filteredItems = computed(() => {
-    if (currentFilter.value === 'all') return items.value
-    return items.value.filter(item => item.status === currentFilter.value)
-  })
+  const filteredItems = computed(() => filterItems(items.value, currentFilter.value))
 
-  function normalizeItem(raw, idx) {
-    return {
-      id: raw.id ?? idx + 1,
-      title: String(raw.title ?? 'Без названия'),
-      status: raw.status ?? (raw.active === true ? 'done' : 'new'),
-      priority: Number(raw.priority ?? 1)
-    }
+  function loadItems(source = brokenItems) {
+    const start = performance.now()
+    items.value = Array.isArray(source) ? source.map((item, i) => normalizeItem(item, i)) : []
+    lastDurationMs.value = +(performance.now() - start).toFixed(3)
   }
 
-  function loadItems(source = rawItems) {
-    loading.value = false
-    error.value = ''
-    items.value = Array.isArray(source) ? source.map(normalizeItem) : []
+  function runBenchmark1000() {
+    const big = Array.from({ length: 1000 }, (_, i) => ({ id: i + 1, title: `Нагрузка ${i + 1}`, active: i % 2 === 0 }))
+    loadItems(big)
   }
 
   function setFilter(id) { currentFilter.value = id }
 
   function addItem(title, status = 'new', priority = 1) {
     const nextId = items.value.length ? Math.max(...items.value.map(i => i.id)) + 1 : 1
-    items.value.unshift({ id: nextId, title, status, priority })
+    items.value.unshift(normalizeItem({ id: nextId, title, status, priority }))
   }
 
   function removeItem(id) {
@@ -45,12 +39,7 @@ export function useItems() {
     if (target) target.status = order[(order.indexOf(target.status) + 1) % order.length]
   }
 
-  function applyEdgeCase(caseName) {
-    const found = edgeCases.find(c => c.case === caseName)
-    if (found) loadItems(found.items)
-  }
+  onMounted(() => loadItems(brokenItems))
 
-  onMounted(() => loadItems(rawItems))
-
-  return { items, currentFilter, loading, error, filteredItems, edgeCases, loadItems, setFilter, addItem, removeItem, toggleStatus, applyEdgeCase }
+  return { items, currentFilter, loading, error, filteredItems, lastDurationMs, loadItems, runBenchmark1000, setFilter, addItem, removeItem, toggleStatus }
 }
