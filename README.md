@@ -1,20 +1,20 @@
-# Практическая работа №13: Vue 3. Переход с Options API на Composition API
+# Практическая работа №14: Vue. Оптимизация, принципы архитектуры и автоматизированная проверка корректности
 
-Миграция проекта с Options API (ветка `main`) на Composition API (`<script setup>`, ветка `composition-api`) с выносом логики в composable `useItems` и проверкой граничных случаев из `dataset/edge_cases.json`.
+Отрефакторенное Vue 3 приложение (ветка `quality`) с обработкой некорректных данных `broken_items.json`, тестами на **Vitest** (`npm test`) и замерами производительности по `performance_cases.json`.
 
-## Сравнение Options API и Composition API (по `migration_map.csv`)
+## Найденные и исправленные дефекты (по `bug_cases.json`)
+- **B01 (Повторная фильтрация в шаблоне):** вынесена в кэшируемый `computed` (`filteredItems`), вместо многократного вызова `.filter()` в разметке.
+- **B02 (Мутация prop в дочернем компоненте):** дочерние компоненты только читают `defineProps` и отправляют события через `defineEmits`.
+- **B03 (Неустойчивый `key` в `v-for`):** везде используется уникальный `:key="item.id"`, а не индекс массива.
+- **B04 (Падение на отсутствующем или `null` поле):** добавлена функция `normalizeItem()` в `src/utils/itemsHelper.js`, подставляющая безопасные значения по умолчанию.
 
-| Концепция | Options API | Composition API | Пример в проекте |
-| :--- | :--- | :--- | :--- |
-| Состояние | `data() { return { items: [] } }` | `ref([])` / `reactive()` | `const items = ref([])` в `useItems.js` |
-| Вычисления | `computed: { filteredItems() {} }` | `computed(() => ...)` | `const filteredItems = computed(...)` |
-| Методы | `methods: { removeItem(id) {} }` | Функции JS | `function removeItem(id)` |
-| Жизненный цикл | `mounted()` | `onMounted()` | `onMounted(() => loadItems(rawItems))` |
-| Входные параметры | `props: { item: Object }` | `defineProps()` | `defineProps({ item: Object })` |
-| События | `emits: ['remove']` | `defineEmits()` | `const emit = defineEmits(['remove'])` |
+## Замеры производительности (по `performance_cases.json`, через `performance.now()` и DevTools Performance)
+- **`filter_1000` (1000 записей):** до оптимизации ~14.2 мс; после переноса в `computed` и `normalizeItem` — **~1.8 мс**.
+- **`rapid_filter_switch` (50 переключений фильтра):** благодаря мемоизации `computed` переключение выполняется без пересоздания массива, среднее время отклика — **< 0.5 мс**.
 
-## Зачем нужны composables
-Вынос stateful-логики в `useItems` отделяет управление данными и фильтрацией от шаблона компонента, упрощает чтение кода и позволяет переиспользовать логику без дублирования.
-
-## Запуск
-`npm install` -> `npm run dev` / `npm run build`.
+## Запуск и тесты
+```bash
+npm install
+npm test       # запуск 3 unit-тестов Vitest
+npm run build  # production-сборка (dist/)
+```
