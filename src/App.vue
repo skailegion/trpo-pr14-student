@@ -1,16 +1,15 @@
 <template>
   <div class="page">
     <header class="header"><div class="container header__inner">
-      <strong>ТРПО · Практическая работа №13 (Composition API)</strong>
-      <span>Показано: {{ filteredItems.length }} из {{ items.length }}</span>
+      <strong>ТРПО · Практическая работа №14 (Оптимизация и тесты)</strong>
+      <span>Показано: {{ filteredItems.length }} из {{ items.length }} ({{ lastDurationMs }} мс)</span>
     </div></header>
     <main class="container">
       <section class="panel">
         <FilterPanel :filters="filters" :current-filter="currentFilter" @change-filter="setFilter" />
         <div class="state-switcher">
-          <span>Edge cases:</span>
-          <button v-for="ec in edgeCases" :key="ec.case" type="button" class="btn-mini" @click="applyEdgeCase(ec.case)">{{ ec.case }}</button>
-          <button type="button" class="btn-mini" @click="loadItems()">reset</button>
+          <button type="button" class="btn-mini" @click="loadItems()">broken_items.json</button>
+          <button type="button" class="btn-mini" @click="runBenchmark1000()">Тест 1000 элементов</button>
         </div>
       </section>
       <section class="panel">
@@ -24,9 +23,7 @@
           <button type="submit" class="btn-primary">Добавить</button>
         </form>
       </section>
-      <div v-if="loading" class="state-box">Загрузка...</div>
-      <div v-else-if="error" class="state-box state-box--error">{{ error }}</div>
-      <div v-else-if="filteredItems.length === 0" class="state-box">Список задач пуст.</div>
+      <div v-if="filteredItems.length === 0" class="state-box">Список пуст.</div>
       <ItemList v-else :items="filteredItems" @remove="removeItem" @toggle-status="toggleStatus" />
     </main>
   </div>
@@ -38,7 +35,7 @@ import FilterPanel from './components/FilterPanel.vue'
 import ItemList from './components/ItemList.vue'
 
 const filters = [{ id: 'all', title: 'Все' }, { id: 'new', title: 'Новые' }, { id: 'doing', title: 'В работе' }, { id: 'done', title: 'Готово' }]
-const { items, currentFilter, loading, error, filteredItems, edgeCases, loadItems, setFilter, addItem, removeItem, toggleStatus, applyEdgeCase } = useItems()
+const { items, currentFilter, filteredItems, lastDurationMs, loadItems, runBenchmark1000, setFilter, addItem, removeItem, toggleStatus } = useItems()
 const newTitle = ref(''), newStatus = ref('new'), newPriority = ref(1), formError = ref('')
 
 function handleSubmit() {
@@ -70,5 +67,4 @@ input, select { padding: 8px 12px; border: 1px solid #d1d5db; border-radius: 8px
 .badge { background: #eef2ff; color: #315efb; padding: 2px 8px; border-radius: 99px; font-weight: 600; }
 .card__actions { display: flex; gap: 8px; margin-top: 12px; }
 .state-box { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 32px; text-align: center; }
-.state-box--error { border-color: #fecaca; color: #b91c1c; background: #fef2f2; }
 </style>
